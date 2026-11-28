@@ -1,39 +1,43 @@
-# PharmaTrace AI — AI/ML Anomaly Detection Microservice
+# PharmaTrace AI — AI/ML Anomaly Detection Microservice (`ai-service`)
 
-## 1. Project Title & Overview
-**Service Name:** PharmaTrace AI — AI/ML Microservice (`ai-service`)  
-**Parent Platform:** PharmaTrace AI (Pharmaceutical Supply-Chain Traceability & Regulatory Enforcement Platform)
+## 1. Overview
+`ai-service` is a Python 3.11+ FastAPI microservice providing **graph-enhanced supply-chain anomaly detection** and explainable decision support for PharmaTrace AI investigators.
 
-## 2. Purpose of the AI Microservice
-The `ai-service` component is designed to host advanced machine learning (ML) and graph-enhanced artificial intelligence models for the PharmaTrace AI platform. Its primary objective is to detect complex supply-chain anomalies, probabilistic counterfeit injection patterns, and diversion activities that exceed the capabilities of deterministic, rule-based screening checks.
+- **Advisory Only:** AI risk scores (`0–100`) and signals complement existing deterministic JavaScript regulatory rules (`server/src/services/investigator.service.js`). They never auto-quarantine packages, suspend organizations, or close alerts.
+- **Internal Service Boundary:** Browsers never call `ai-service` directly. The Express backend proxies authenticated investigator requests using `X-AI-Service-Token`.
 
-## 3. Role in the PharmaTrace AI Ecosystem
-Within the overall multi-echelon architecture:
-- The full-stack platform (Express backend + MariaDB) serves as the system of record for pharmaceutical products, batches, serialized packages, custody transfers, and audit logs.
-- The `ai-service` acts as an autonomous analytical microservice that consumes supply-chain event graphs and transaction datasets to compute anomaly scores and model explanations.
-- Anomaly inferences produced by this service can be submitted to the platform's regulatory alerts and case management subsystems for review by authorized Drug Inspection & Enforcement Officers.
+## 2. Architecture
+- `app/main.py`: FastAPI entry point with model artifact lifespan loading.
+- `app/api/v1/endpoints.py`: `/api/v1/health`, `/api/v1/model-info`, `/api/v1/score`, `/api/v1/score/batch`.
+- `app/core/`: `config.py` (Pydantic settings) & `security.py` (constant-time `X-AI-Service-Token` verification).
+- `app/graph/builder.py`: NetworkX directed supply-chain graph & per-package custody subgraph builder.
+- `app/services/`: `scoring.py` (baseline + graph-enhanced inference) & `explainability.py` (signal reason codes).
+- `training/dataset/generator.py`: Reproducible synthetic supply-chain generator (`seed=42`, 2,400 packages, 7 anomaly classes, stratified 60/20/20 splits).
+- `training/preprocessing/`: Shared `features.py` (13 transaction features) & `graph_features.py` (13 NetworkX graph features).
+- `training/experiments/`: Baseline Isolation Forest vs Graph-Enhanced Isolation Forest & Hybrid Ensemble.
 
-## 4. Expected Architecture (FastAPI)
-The microservice is designed to follow a modular FastAPI Python architecture:
-- `app/api/v1/`: API route controllers and endpoint handlers.
-- `app/core/`: Application configuration, environment settings, and security dependencies.
-- `app/schemas/`: Pydantic data validation and serialization models.
-- `app/graph/`: Graph construction, node/edge feature extraction, and graph data abstractions.
-- `app/models/`: Machine learning model architectures, graph neural network (GNN) modules, and inference wrappers.
-- `app/services/`: Core prediction pipelines, batch scoring, and anomaly evaluation services.
-- `app/utils/`: Helper utilities, logging formatters, and mathematical transformations.
-- `training/`: Dedicated offline training pipelines, dataset loaders, preprocessing steps, experiment tracking, and evaluation scripts.
-- `data/`: Sample, generated, and processed datasets.
-- `artifacts/`: Serialized model weights, embeddings, scalers, and metadata files.
-- `tests/`: Automated unit, API, and integration test suites.
+## 3. Setup & Execution
 
-## 5. Implementation Status: Scaffolding Only
-> **NOTICE:** This directory currently contains folder structure, repository configuration, and documentation scaffolding only. No application source code, API routes, or model training logic have been implemented yet.
+```powershell
+cd D:\pharmatrace-ai-marwan\ai-service
+py -3.11 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+```
 
-## 6. Development Ownership
-The design, implementation, dataset engineering, model training, evaluation, and API realization of this service belong exclusively to the **AI/ML Teammate** as part of their assigned capstone responsibilities.
+### Generate Data & Train Models
+```powershell
+$env:PYTHONPATH = "."
+python training/run_experiments.py
+```
 
-## 7. Service Startup & Execution Instructions
-*Status: PENDING IMPLEMENTATION BY AI/ML DEVELOPER.*
+### Run FastAPI Microservice
+```powershell
+uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
+```
 
-Once dependencies and application entry points are established by the AI/ML teammate, standard development execution instructions will be documented here (e.g., virtual environment activation, `requirements.txt` installation, and `uvicorn app.main:app --reload` invocation).
+### Run Automated Tests
+```powershell
+$env:PYTHONPATH = "."
+pytest tests -v
+```
