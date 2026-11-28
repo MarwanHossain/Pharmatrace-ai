@@ -17,11 +17,11 @@ describe('PharmaTrace AI — Relational Schema & Integrity Validation', () => {
     await closeDatabasePool()
   })
 
-  test('All schema migrations (including 028) are recorded in schema_migrations', async () => {
+  test('All schema migrations (including 030) are recorded in schema_migrations', async () => {
     const migConn = await createMigrationConnection()
     try {
       const applied = await getAppliedMigrations(migConn)
-      assert.equal(applied.length, 28, 'All 28 migrations must be recorded')
+      assert.equal(applied.length, 30, 'All 30 migrations must be recorded')
 
       const versions = applied.map(m => m.version)
       assert.ok(versions.includes('001'))
@@ -33,6 +33,8 @@ describe('PharmaTrace AI — Relational Schema & Integrity Validation', () => {
       assert.ok(versions.includes('026'))
       assert.ok(versions.includes('027'))
       assert.ok(versions.includes('028'))
+      assert.ok(versions.includes('029'))
+      assert.ok(versions.includes('030'))
     } finally {
       await migConn.end()
     }

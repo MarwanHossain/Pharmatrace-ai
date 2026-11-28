@@ -16,7 +16,7 @@ class OrganizationContext(BaseModel):
 
 
 class TraceEventInput(BaseModel):
-    id: str | None = None
+    id: str | int | None = None
     serial: str | None = None
     event_type: str
     actor_org_id: str | None = None

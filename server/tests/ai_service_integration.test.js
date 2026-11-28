@@ -7,6 +7,8 @@ import { fileURLToPath } from 'node:url'
 
 import { aiConfig } from '../src/config/ai.js'
 import { checkAiHealth, scorePackageWithAi, scoreBatchWithAi } from '../src/services/ai.service.js'
+import { env } from '../src/config/env.js'
+import mysql from 'mysql2/promise'
 
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = path.dirname(__filename)
@@ -82,11 +84,45 @@ test('scoreBatchWithAi sends batch payload and returns results', async () => {
   assert.equal(res.count, 2)
 })
 
-test('migration 029 defines ai_risk_assessments table without modifying immutable audit tables', () => {
-  const migPath = path.resolve(__dirname, '../src/database/migrations/029_create_ai_risk_assessments.sql')
-  assert.ok(fs.existsSync(migPath), 'Migration 029 SQL file must exist')
-  const sql = fs.readFileSync(migPath, 'utf8')
-  assert.match(sql, /CREATE TABLE IF NOT EXISTS ai_risk_assessments/i)
-  assert.match(sql, /risk_score INT NOT NULL/i)
-  assert.match(sql, /decision_support_notice TEXT/i)
+test('migration 029 and 030 enforce schema and immutability triggers on pharmatrace_ai_test', async () => {
+  const mig029 = path.resolve(__dirname, '../src/database/migrations/029_create_ai_risk_assessments.sql')
+  const mig030 = path.resolve(__dirname, '../src/database/migrations/030_protect_ai_risk_assessments.sql')
+  assert.ok(fs.existsSync(mig029), 'Migration 029 SQL file must exist')
+  assert.ok(fs.existsSync(mig030), 'Migration 030 SQL file must exist')
+  assert.equal(env.MIGRATION_DB_NAME, 'pharmatrace_ai_test')
+
+  const conn = await mysql.createConnection({
+    host: env.MIGRATION_DB_HOST,
+    port: env.MIGRATION_DB_PORT,
+    user: env.MIGRATION_DB_USER,
+    password: env.MIGRATION_DB_PASSWORD,
+    database: env.MIGRATION_DB_NAME
+  })
+
+  try {
+    const [dbRow] = await conn.query('SELECT DATABASE() AS db_name, VERSION() AS db_version')
+    assert.equal(dbRow[0].db_name, 'pharmatrace_ai_test')
+
+    const testId = `ai-trig-test-${Date.now()}`
+    await conn.execute(
+      `INSERT INTO ai_risk_assessments (
+        id, entity_type, entity_id, package_serial,
+        risk_score, raw_probability, baseline_risk_score, risk_level,
+        is_anomalous_pattern, model_name, model_version
+      ) VALUES (?, 'package', ?, ?, 42, 0.4200, 15, 'MEDIUM', 0, 'graph_enhanced_hybrid', '1.0.0')`,
+      [testId, 'SN-TRIG-TEST', 'SN-TRIG-TEST']
+    )
+
+    await assert.rejects(
+      () => conn.execute('UPDATE ai_risk_assessments SET risk_score = 99 WHERE id = ?', [testId]),
+      err => /immutable and cannot be updated/i.test(err.message)
+    )
+
+    await assert.rejects(
+      () => conn.execute('DELETE FROM ai_risk_assessments WHERE id = ?', [testId]),
+      err => /immutable and cannot be deleted/i.test(err.message)
+    )
+  } finally {
+    await conn.end()
+  }
 })

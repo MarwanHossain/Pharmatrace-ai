@@ -1863,7 +1863,7 @@ export async function requestAiAssessment({ entityType, entityId, requestedByUse
     days_to_expiry: Number(pkg.days_to_expiry ?? 365),
     custodian_org_id: pkg.custodian_org_id || null,
     events: eventRows.map(e => ({
-      id: e.id,
+      id: e.id !== undefined && e.id !== null ? String(e.id) : null,
       serial: e.serial,
       event_type: e.event_type,
       actor_org_id: e.actor_org_id,
