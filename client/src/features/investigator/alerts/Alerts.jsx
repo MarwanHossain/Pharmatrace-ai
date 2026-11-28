@@ -11,6 +11,7 @@ import {
   Toast
 } from '../../../components/ui'
 import * as investigatorApi from '../../../services/investigatorApi'
+import AiRiskAssessmentPanel from '../components/AiRiskAssessmentPanel'
 
 const ALERT_TYPE_LABELS = {
   CLONED_QR_SUSPECT: 'Cloned QR suspect',
@@ -430,6 +431,12 @@ export default function Alerts() {
                 </ul>
               </div>
             )}
+
+            <AiRiskAssessmentPanel
+              entityType="alert"
+              entityId={selectedAlert.id}
+              packageSerial={selectedAlert.package_serial}
+            />
 
             {actionErr && (
               <p role="alert" className="rounded-md border border-quarantine-line bg-quarantine-soft p-2.5 text-xs font-semibold text-quarantine">

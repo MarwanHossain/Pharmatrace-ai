@@ -259,3 +259,84 @@ export async function getOfficers(req, res, next) {
     next(err)
   }
 }
+
+export async function getAiHealth(req, res, next) {
+  try {
+    const health = await investigatorService.getAiServiceStatus()
+    res.json({
+      success: true,
+      data: health
+    })
+  } catch (err) {
+    logger.error('Failed to check AI service health', { error: err.message })
+    next(err)
+  }
+}
+
+export async function listAiAssessments(req, res, next) {
+  try {
+    const { entityType, entityId, limit } = req.query
+    const assessments = await investigatorService.listAiAssessments({
+      entityType,
+      entityId,
+      limit: limit ? Number(limit) : 10
+    })
+    res.json({
+      success: true,
+      data: assessments
+    })
+  } catch (err) {
+    if (err.message?.startsWith('INVALID_ENTITY_TYPE') || err.message?.startsWith('ENTITY_ID_REQUIRED')) {
+      return res.status(400).json({
+        success: false,
+        error: { code: 'INVALID_AI_QUERY', message: err.message }
+      })
+    }
+    logger.error('Failed to list AI assessments', { error: err.message })
+    next(err)
+  }
+}
+
+export async function requestAiAssessment(req, res, next) {
+  try {
+    const { entityType, entityId } = req.body || {}
+    const assessment = await investigatorService.requestAiAssessment({
+      entityType,
+      entityId,
+      requestedByUserId: req.user?.id || null
+    })
+    res.status(201).json({
+      success: true,
+      data: assessment
+    })
+  } catch (err) {
+    if (
+      err.message?.startsWith('INVALID_ENTITY_TYPE') ||
+      err.message?.startsWith('ENTITY_ID_REQUIRED') ||
+      err.message?.startsWith('PACKAGE_SERIAL_REQUIRED')
+    ) {
+      return res.status(400).json({
+        success: false,
+        error: { code: 'INVALID_AI_REQUEST', message: err.message }
+      })
+    }
+    if (
+      err.message?.startsWith('ALERT_NOT_FOUND') ||
+      err.message?.startsWith('CASE_NOT_FOUND') ||
+      err.message?.startsWith('PACKAGE_NOT_FOUND')
+    ) {
+      return res.status(404).json({
+        success: false,
+        error: { code: 'TARGET_NOT_FOUND', message: err.message }
+      })
+    }
+    if (err.code === 'AI_SERVICE_UNAVAILABLE' || err.code === 'AI_SERVICE_AUTH_ERROR') {
+      return res.status(503).json({
+        success: false,
+        error: { code: err.code, message: err.message }
+      })
+    }
+    logger.error('Failed to generate AI risk assessment', { error: err.message, body: req.body })
+    next(err)
+  }
+}

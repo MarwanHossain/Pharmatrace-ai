@@ -12,6 +12,7 @@ import {
   Toast
 } from '../../../components/ui'
 import * as investigatorApi from '../../../services/investigatorApi'
+import AiRiskAssessmentPanel from '../components/AiRiskAssessmentPanel'
 
 const EVIDENCE_TYPE_LABELS = {
   verified_fact: 'Verified Fact',
@@ -703,6 +704,12 @@ export default function Investigations() {
                 {drawerErr}
               </p>
             )}
+
+            <AiRiskAssessmentPanel
+              entityType="case"
+              entityId={caseDetail.id}
+              packageSerial={caseDetail.package_serial}
+            />
 
             {/* Immutable Audit Log */}
             <div>

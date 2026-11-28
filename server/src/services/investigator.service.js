@@ -3,6 +3,7 @@
 import crypto from 'crypto'
 import { execute, getPool } from '../config/database.js'
 import { logger } from '../utils/logger.js'
+import { checkAiHealth, scorePackageWithAi } from './ai.service.js'
 
 /**
  * Generates a clean random UUID
@@ -1683,4 +1684,242 @@ export async function listOfficers() {
     ORDER BY name ASC`
   )
   return rows
+}
+
+/**
+ * 7. AI-Assisted Anomaly Risk Assessment (Advisory Decision Support Only)
+ */
+export async function getAiServiceStatus() {
+  return checkAiHealth()
+}
+
+export async function listAiAssessments({ entityType, entityId, limit = 10 }) {
+  const validTypes = ['package', 'alert', 'case']
+  if (!validTypes.includes(entityType)) {
+    throw new Error(`INVALID_ENTITY_TYPE: entityType must be one of ${validTypes.join(', ')}`)
+  }
+  if (!entityId) {
+    throw new Error('ENTITY_ID_REQUIRED: entityId is required.')
+  }
+
+  try {
+    const [rows] = await execute(
+      `SELECT
+        id,
+        entity_type,
+        entity_id,
+        package_serial,
+        risk_score,
+        raw_probability,
+        baseline_risk_score,
+        risk_level,
+        is_anomalous_pattern,
+        model_name,
+        model_version,
+        signals_json,
+        feature_summary_json,
+        decision_support_notice,
+        requested_by_user_id,
+        created_at
+      FROM ai_risk_assessments
+      WHERE entity_type = ? AND entity_id = ?
+      ORDER BY created_at DESC
+      LIMIT ?`,
+      [entityType, entityId, Number(limit)]
+    )
+
+    return rows.map(r => ({
+      ...r,
+      raw_probability: Number(r.raw_probability),
+      is_anomalous_pattern: Boolean(r.is_anomalous_pattern),
+      signals: typeof r.signals_json === 'string' ? JSON.parse(r.signals_json) : (r.signals_json || []),
+      feature_summary: typeof r.feature_summary_json === 'string' ? JSON.parse(r.feature_summary_json) : (r.feature_summary_json || {})
+    }))
+  } catch (err) {
+    if (err.code === 'ER_NO_SUCH_TABLE') {
+      return []
+    }
+    throw err
+  }
+}
+
+export async function requestAiAssessment({ entityType, entityId, requestedByUserId = null }) {
+  const validTypes = ['package', 'alert', 'case']
+  if (!validTypes.includes(entityType)) {
+    throw new Error(`INVALID_ENTITY_TYPE: entityType must be one of ${validTypes.join(', ')}`)
+  }
+  if (!entityId) {
+    throw new Error('ENTITY_ID_REQUIRED: entityId is required.')
+  }
+
+  let packageSerial = entityType === 'package' ? entityId : null
+
+  if (entityType === 'alert') {
+    const [alertRows] = await execute(
+      'SELECT id, package_serial FROM investigation_alerts WHERE id = ?',
+      [entityId]
+    )
+    if (alertRows.length === 0) {
+      throw new Error('ALERT_NOT_FOUND: The requested alert does not exist.')
+    }
+    packageSerial = alertRows[0].package_serial
+  } else if (entityType === 'case') {
+    const [caseRows] = await execute(
+      'SELECT id, package_serial FROM investigation_cases WHERE id = ?',
+      [entityId]
+    )
+    if (caseRows.length === 0) {
+      throw new Error('CASE_NOT_FOUND: The requested investigation case does not exist.')
+    }
+    packageSerial = caseRows[0].package_serial
+  }
+
+  if (!packageSerial) {
+    throw new Error('PACKAGE_SERIAL_REQUIRED: No serialized package is linked to this record for AI scoring.')
+  }
+
+  const [pkgRows] = await execute(
+    `SELECT
+      p.serial,
+      p.status,
+      p.allocation_type,
+      p.verify_count,
+      p.custodian_org_id,
+      p.current_shipment_ref,
+      DATEDIFF(b.exp, CURDATE()) AS days_to_expiry
+    FROM packages p
+    JOIN batches b ON p.batch_id = b.id
+    WHERE p.serial = ?`,
+    [packageSerial]
+  )
+  if (pkgRows.length === 0) {
+    throw new Error('PACKAGE_NOT_FOUND: The linked package serial could not be found.')
+  }
+  const pkg = pkgRows[0]
+
+  const [eventRows] = await execute(
+    `SELECT
+      id,
+      serial,
+      event_type,
+      actor_org_id,
+      target_org_id,
+      shipment_ref,
+      event_payload,
+      created_at
+    FROM traceability_events
+    WHERE serial = ?
+    ORDER BY created_at ASC`,
+    [packageSerial]
+  )
+
+  const orgIds = new Set()
+  if (pkg.custodian_org_id) orgIds.add(pkg.custodian_org_id)
+  for (const ev of eventRows) {
+    if (ev.actor_org_id) orgIds.add(ev.actor_org_id)
+    if (ev.target_org_id) orgIds.add(ev.target_org_id)
+  }
+
+  let organizations = []
+  if (orgIds.size > 0) {
+    const idList = Array.from(orgIds)
+    const placeholders = idList.map(() => '?').join(', ')
+    const [orgRows] = await execute(
+      `SELECT id, name, type AS org_type, status
+      FROM organizations
+      WHERE id IN (${placeholders})`,
+      idList
+    )
+    organizations = orgRows.map(o => ({
+      id: o.id,
+      name: o.name,
+      org_type: o.org_type || 'unknown',
+      license_active: o.status === 'active'
+    }))
+  }
+
+  let expectedQty = 1
+  let receivedQty = 1
+  if (pkg.current_shipment_ref) {
+    const [shpRows] = await execute(
+      'SELECT expected_qty, received_qty FROM shipments WHERE shipment_ref = ? LIMIT 1',
+      [pkg.current_shipment_ref]
+    )
+    if (shpRows.length > 0) {
+      expectedQty = Number(shpRows[0].expected_qty ?? 1)
+      receivedQty = Number(shpRows[0].received_qty ?? expectedQty)
+    }
+  }
+
+  const aiPayload = {
+    entity_type: entityType,
+    entity_id: entityId,
+    serial: pkg.serial,
+    allocation_type: pkg.allocation_type || 'COMMERCIAL',
+    status: pkg.status || 'in_custody',
+    verify_count: Number(pkg.verify_count || 0),
+    expected_qty: expectedQty,
+    received_qty: receivedQty,
+    days_to_expiry: Number(pkg.days_to_expiry ?? 365),
+    custodian_org_id: pkg.custodian_org_id || null,
+    events: eventRows.map(e => ({
+      id: e.id,
+      serial: e.serial,
+      event_type: e.event_type,
+      actor_org_id: e.actor_org_id,
+      target_org_id: e.target_org_id,
+      shipment_ref: e.shipment_ref,
+      created_at: e.created_at ? new Date(e.created_at).toISOString() : null,
+      event_payload: typeof e.event_payload === 'string' ? JSON.parse(e.event_payload) : (e.event_payload || {})
+    })),
+    organizations
+  }
+
+  const aiResult = await scorePackageWithAi(aiPayload)
+  const assessmentId = generateId('ai')
+  let persisted = false
+
+  try {
+    await execute(
+      `INSERT INTO ai_risk_assessments (
+        id, entity_type, entity_id, package_serial,
+        risk_score, raw_probability, baseline_risk_score, risk_level,
+        is_anomalous_pattern, model_name, model_version,
+        signals_json, feature_summary_json, decision_support_notice,
+        requested_by_user_id
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        assessmentId,
+        entityType,
+        entityId,
+        pkg.serial,
+        aiResult.risk_score,
+        aiResult.raw_probability,
+        aiResult.baseline_risk_score ?? 0,
+        aiResult.risk_level,
+        aiResult.is_anomalous_pattern ? 1 : 0,
+        aiResult.model_name,
+        aiResult.model_version,
+        JSON.stringify(aiResult.signals || []),
+        JSON.stringify(aiResult.feature_summary || {}),
+        aiResult.decision_support_notice || null,
+        requestedByUserId
+      ]
+    )
+    persisted = true
+  } catch (err) {
+    if (err.code !== 'ER_NO_SUCH_TABLE') {
+      logger.warn('Could not persist AI risk assessment', { error: err.message, assessmentId })
+    }
+  }
+
+  return {
+    id: assessmentId,
+    entity_type: entityType,
+    entity_id: entityId,
+    package_serial: pkg.serial,
+    ...aiResult,
+    persisted,
+    created_at: new Date().toISOString()
+  }
 }

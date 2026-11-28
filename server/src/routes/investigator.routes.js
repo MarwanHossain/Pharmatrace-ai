@@ -36,4 +36,9 @@ router.post('/cases/:id/evidence', csrfProtection, investigatorController.addCas
 // Officers Directory
 router.get('/officers', investigatorController.getOfficers)
 
+// AI-Assisted Risk Assessment (Decision Support Proxy)
+router.get('/ai/health', investigatorController.getAiHealth)
+router.get('/ai/assessments', investigatorController.listAiAssessments)
+router.post('/ai/assess', csrfProtection, investigatorController.requestAiAssessment)
+
 export default router

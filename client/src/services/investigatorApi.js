@@ -105,3 +105,23 @@ export async function getOfficers() {
   const res = await apiRequest('/v1/investigator/officers')
   return res.data || res
 }
+
+export async function getAiHealth() {
+  const res = await apiRequest('/v1/investigator/ai/health')
+  return res.data || res
+}
+
+export async function listAiAssessments(entityType, entityId) {
+  const qs = buildQueryString({ entityType, entityId })
+  const res = await apiRequest(`/v1/investigator/ai/assessments${qs}`)
+  return res.data || res
+}
+
+export async function requestAiAssessment(entityType, entityId) {
+  const res = await apiRequest('/v1/investigator/ai/assess', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ entityType, entityId })
+  })
+  return res.data || res
+}
