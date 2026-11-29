@@ -13,6 +13,7 @@ const RISK_STYLES = {
 
 export default function AiRiskAssessmentPanel({ entityType, entityId, packageSerial }) {
   const [assessment, setAssessment] = useState(null)
+  const [aiHealth, setAiHealth] = useState(null)
   const [loadingHistory, setLoadingHistory] = useState(false)
   const [scoring, setScoring] = useState(false)
   const [error, setError] = useState('')
@@ -22,7 +23,11 @@ export default function AiRiskAssessmentPanel({ entityType, entityId, packageSer
     setLoadingHistory(true)
     setError('')
     try {
-      const list = await investigatorApi.listAiAssessments(entityType, entityId)
+      const [healthRes, list] = await Promise.all([
+        investigatorApi.getAiHealth().catch(() => ({ ok: false, status: 'unreachable' })),
+        investigatorApi.listAiAssessments(entityType, entityId).catch(() => [])
+      ])
+      setAiHealth(healthRes)
       setAssessment(Array.isArray(list) && list.length > 0 ? list[0] : null)
     } catch {
       // Non-blocking: prior assessments may not exist yet
@@ -53,11 +58,23 @@ export default function AiRiskAssessmentPanel({ entityType, entityId, packageSer
   return (
     <div className="rounded-md border border-line bg-surface p-3.5 space-y-3" data-testid="ai-assessment-panel">
       <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-1.5 flex-wrap">
           <BrainCircuit size={15} className="text-navy" aria-hidden="true" />
           <h3 className="text-xs font-bold uppercase tracking-wide text-navy">
             AI Risk Assessment · Decision Support
           </h3>
+          {aiHealth && (
+            <span
+              data-testid="ai-health-badge"
+              className={`rounded border px-1.5 py-0.5 text-[10px] font-semibold uppercase ${
+                aiHealth.ok
+                  ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
+                  : 'border-amber-line bg-amber-soft text-amber-ink'
+              }`}
+            >
+              {aiHealth.ok ? 'AI Ready' : 'AI Unavailable'}
+            </span>
+          )}
         </div>
         <Button
           variant="secondary"
@@ -124,12 +141,23 @@ export default function AiRiskAssessmentPanel({ entityType, entityId, packageSer
             </div>
           )}
 
+          {assessment.persisted === false && (
+            <div
+              role="status"
+              data-testid="ai-persistence-warning"
+              className="rounded border border-amber-line bg-amber-soft px-2.5 py-1.5 text-[11px] text-amber-ink"
+            >
+              Advisory score computed live, but could not be persisted to MariaDB (check database INSERT privileges for <code>pharmatrace_app</code>).
+            </div>
+          )}
+
           <div className="flex items-start gap-1.5 pt-1 text-[11px] text-muted border-t border-line">
             <Info size={13} className="mt-0.5 shrink-0" aria-hidden="true" />
             <span>
               {assessment.decision_support_notice ||
                 'AI Decision Support only: probabilistic indicator intended to assist authorized investigators.'}
               {assessment.created_at && ` · Scored ${new Date(assessment.created_at).toLocaleString()}`}
+              {assessment.persisted !== false && ' · Persisted in audit log'}
             </span>
           </div>
         </div>

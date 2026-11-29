@@ -712,8 +712,11 @@ describe('PharmaTrace AI — Milestone M8: Regulatory Investigation & Enforcemen
     assert.equal(orgRes.status, 200)
     assert.ok(orgRes.body.data.events.length > 0)
 
-    // 7.6 Filter by date range
-    const today = new Date().toISOString().slice(0, 10)
+    // 7.6 Filter by date range (derive date from actual DB event timestamp so test is deterministic across UTC & Asia/Dhaka)
+    const sampleCreatedAt = serialRes.body.data.events?.[0]?.created_at
+    const today = sampleCreatedAt
+      ? String(sampleCreatedAt).slice(0, 10)
+      : new Date().toLocaleDateString('en-CA')
     const dateRes = await request('GET', `/api/v1/investigator/dashboard/activity?dateFrom=${today}&dateTo=${today}`, {
       token: investigatorToken
     })
