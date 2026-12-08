@@ -1,39 +1,97 @@
-# PharmaTrace AI — AI/ML Anomaly Detection Microservice
+# PharmaTrace AI — AI/ML Anomaly Detection Microservice (`ai-service`)
 
-## 1. Project Title & Overview
-**Service Name:** PharmaTrace AI — AI/ML Microservice (`ai-service`)  
-**Parent Platform:** PharmaTrace AI (Pharmaceutical Supply-Chain Traceability & Regulatory Enforcement Platform)
+- **Owner:** Shakil Shad Noyan (ID: 232-35-546) — Machine Learning & Data Science Engineer
+- **Branch:** `ai-module`
+- **Tested Python Version:** `Python 3.12.1`
 
-## 2. Purpose of the AI Microservice
-The `ai-service` component is designed to host advanced machine learning (ML) and graph-enhanced artificial intelligence models for the PharmaTrace AI platform. Its primary objective is to detect complex supply-chain anomalies, probabilistic counterfeit injection patterns, and diversion activities that exceed the capabilities of deterministic, rule-based screening checks.
+## 1. Overview
 
-## 3. Role in the PharmaTrace AI Ecosystem
-Within the overall multi-echelon architecture:
-- The full-stack platform (Express backend + MariaDB) serves as the system of record for pharmaceutical products, batches, serialized packages, custody transfers, and audit logs.
-- The `ai-service` acts as an autonomous analytical microservice that consumes supply-chain event graphs and transaction datasets to compute anomaly scores and model explanations.
-- Anomaly inferences produced by this service can be submitted to the platform's regulatory alerts and case management subsystems for review by authorized Drug Inspection & Enforcement Officers.
+`ai-service` is an independently runnable **Python FastAPI** microservice that constructs a NetworkX supply-chain graph from normalized PharmaTrace snapshots and scores packages using a trained **Hybrid Graph-Enhanced Anomaly Detection Model** (combining a Graph-Enhanced Random Forest and a Dual-Subspace Unsupervised Isolation Forest).
 
-## 4. Expected Architecture (FastAPI)
-The microservice is designed to follow a modular FastAPI Python architecture:
-- `app/api/v1/`: API route controllers and endpoint handlers.
-- `app/core/`: Application configuration, environment settings, and security dependencies.
-- `app/schemas/`: Pydantic data validation and serialization models.
-- `app/graph/`: Graph construction, node/edge feature extraction, and graph data abstractions.
-- `app/models/`: Machine learning model architectures, graph neural network (GNN) modules, and inference wrappers.
-- `app/services/`: Core prediction pipelines, batch scoring, and anomaly evaluation services.
-- `app/utils/`: Helper utilities, logging formatters, and mathematical transformations.
-- `training/`: Dedicated offline training pipelines, dataset loaders, preprocessing steps, experiment tracking, and evaluation scripts.
-- `data/`: Sample, generated, and processed datasets.
-- `artifacts/`: Serialized model weights, embeddings, scalers, and metadata files.
-- `tests/`: Automated unit, API, and integration test suites.
+Express acts as the sole caller and authoritative MariaDB owner (`server/` → `POST /v1/analyze`). FastAPI never connects directly to MariaDB.
 
-## 5. Implementation Status: Scaffolding Only
-> **NOTICE:** This directory currently contains folder structure, repository configuration, and documentation scaffolding only. No application source code, API routes, or model training logic have been implemented yet.
+## 2. Directory Layout
 
-## 6. Development Ownership
-The design, implementation, dataset engineering, model training, evaluation, and API realization of this service belong exclusively to the **AI/ML Teammate** as part of their assigned capstone responsibilities.
+```text
+ai-service/
+├── app/
+│   ├── main.py                  # FastAPI app, lifespan model loader, error handlers
+│   ├── api/v1/
+│   │   ├── health.py            # GET /health, GET /ready
+│   │   └── inference.py         # POST /v1/analyze (Bearer-authenticated)
+│   ├── core/
+│   │   ├── config.py            # Pydantic Settings (.env)
+│   │   ├── security.py          # Constant-time Bearer token check
+│   │   └── logging.py           # Secret-safe structured logging
+│   ├── schemas/                 # Reconciled M9 request, response, error schemas
+│   ├── graph/
+│   │   ├── builder.py           # NetworkX MultiDiGraph + Org DiGraph builder
+│   │   └── features.py          # 12 transaction + 11 graph-derived features
+│   ├── models/
+│   │   ├── loader.py            # Startup artifact loader (artifacts/model_v1)
+│   │   └── predictor.py         # Scoring, severity mapping, feature attributions
+│   └── services/
+│       └── anomaly_service.py   # Analysis orchestration
+├── training/
+│   ├── dataset/                 # Reproducible synthetic generator (7 scenarios)
+│   ├── preprocessing/           # Snapshot-to-feature pipeline
+│   ├── experiments/
+│   │   ├── baseline/            # Experiment 1: Transaction-only baseline
+│   │   ├── graph_enhanced/      # Experiment 2: Transaction + graph features
+│   │   └── runner.py            # Shared leakage-free training/eval protocol
+│   ├── evaluation/              # Metrics & experiment_results.json
+│   └── train.py                 # End-to-end training & artifact saver
+├── data/sample/                 # Verified 80-package sample payload
+├── artifacts/model_v1/          # Trained model_bundle.joblib + metadata.json
+├── tests/                       # Unit, API contract, and integration suites
+├── requirements.txt             # Pinned Python dependencies
+├── pyproject.toml               # Pytest configuration
+└── .env.example                 # Safe configuration template
+```
 
-## 7. Service Startup & Execution Instructions
-*Status: PENDING IMPLEMENTATION BY AI/ML DEVELOPER.*
+## 3. Local Setup & Running FastAPI
 
-Once dependencies and application entry points are established by the AI/ML teammate, standard development execution instructions will be documented here (e.g., virtual environment activation, `requirements.txt` installation, and `uvicorn app.main:app --reload` invocation).
+```powershell
+cd ai-service
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+Copy-Item .env.example .env
+# Edit AI_SERVICE_TOKEN in .env to match Express AI_SERVICE_TOKEN
+uvicorn app.main:app --host 127.0.0.1 --port 8000
+```
+
+Verify probes & endpoints:
+```powershell
+Invoke-RestMethod http://127.0.0.1:8000/health
+Invoke-RestMethod http://127.0.0.1:8000/ready
+Invoke-RestMethod http://127.0.0.1:8000/api/v1/health
+```
+
+Supported API endpoints:
+- `GET /health`, `GET /ready`, `POST /v1/analyze` (Handover v1.0 Snapshot Analysis API)
+- `GET /api/v1/health`, `POST /api/v1/score`, `POST /api/v1/score/batch` (Express `ai.service.js` Compatibility API)
+
+OpenAPI interactive docs: `http://127.0.0.1:8000/docs`
+
+## 4. Reproducing Dataset Generation, Training & Tests
+
+```powershell
+# 1. Generate entity-disjoint train / val / test synthetic datasets
+python -m training.dataset.generator
+
+# 2. Train baseline vs graph-enhanced models and save artifacts/model_v1
+python -m training.train
+
+# 3. Run all unit, API contract, and integration tests
+pytest -v
+```
+
+## 5. Documentation
+
+Detailed research, dataset, evaluation, integration, and model-card documentation live in `docs/ai/`:
+- [`docs/ai/research-methodology.md`](../docs/ai/research-methodology.md)
+- [`docs/ai/dataset-documentation.md`](../docs/ai/dataset-documentation.md)
+- [`docs/ai/evaluation-report.md`](../docs/ai/evaluation-report.md)
+- [`docs/ai/integration-guide.md`](../docs/ai/integration-guide.md)
+- [`docs/ai/model-card.md`](../docs/ai/model-card.md)
