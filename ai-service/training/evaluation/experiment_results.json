@@ -1,0 +1,803 @@
+{
+  "generated_at": "2026-12-01T19:43:23Z",
+  "seed": 42,
+  "pipeline_runtime_seconds": 49.43,
+  "experiment_1_baseline": {
+    "suite": "experiment_1_transaction_only_baseline",
+    "feature_count": 12,
+    "features": [
+      "verify_count",
+      "verify_burst_rate",
+      "event_count",
+      "dispatch_count",
+      "receive_accepted_count",
+      "discrepancy_event_count",
+      "dispatch_receive_imbalance",
+      "is_government_allocation",
+      "mean_transit_hours",
+      "min_transit_hours",
+      "max_transit_hours",
+      "terminal_anomaly_status"
+    ],
+    "isolation_forest_unsupervised": {
+      "selected_contamination": 0.12,
+      "val": {
+        "threshold": 0.32,
+        "precision": 0.6119,
+        "recall": 0.6973,
+        "f1": 0.6518,
+        "roc_auc": 0.9137,
+        "pr_auc": 0.717,
+        "false_positive_rate": 0.1078,
+        "confusion_matrix": {
+          "tn": 1076,
+          "fp": 130,
+          "fn": 89,
+          "tp": 205
+        },
+        "per_scenario": {
+          "A_NORMAL": {
+            "count": 1206,
+            "false_positives": 130,
+            "false_positive_rate": 0.1078,
+            "mean_score": 0.1257
+          },
+          "B_DUPLICATE_VERIFICATION": {
+            "count": 58,
+            "detected": 51,
+            "recall": 0.8793,
+            "mean_score": 0.4947
+          },
+          "C_ABNORMAL_CUSTODY": {
+            "count": 49,
+            "detected": 37,
+            "recall": 0.7551,
+            "mean_score": 0.6237
+          },
+          "D_GOVERNMENT_DIVERSION": {
+            "count": 50,
+            "detected": 16,
+            "recall": 0.32,
+            "mean_score": 0.3085
+          },
+          "E_SHIPMENT_ANOMALY": {
+            "count": 43,
+            "detected": 43,
+            "recall": 1.0,
+            "mean_score": 0.8071
+          },
+          "F_SUSPICIOUS_CLUSTER": {
+            "count": 64,
+            "detected": 48,
+            "recall": 0.75,
+            "mean_score": 0.5829
+          },
+          "G_ABNORMAL_TRANSIT": {
+            "count": 30,
+            "detected": 10,
+            "recall": 0.3333,
+            "mean_score": 0.3792
+          }
+        }
+      },
+      "test": {
+        "threshold": 0.32,
+        "precision": 0.6272,
+        "recall": 0.6896,
+        "f1": 0.6569,
+        "roc_auc": 0.9149,
+        "pr_auc": 0.7101,
+        "false_positive_rate": 0.1096,
+        "confusion_matrix": {
+          "tn": 1405,
+          "fp": 173,
+          "fn": 131,
+          "tp": 291
+        },
+        "per_scenario": {
+          "A_NORMAL": {
+            "count": 1578,
+            "false_positives": 173,
+            "false_positive_rate": 0.1096,
+            "mean_score": 0.1262
+          },
+          "B_DUPLICATE_VERIFICATION": {
+            "count": 82,
+            "detected": 66,
+            "recall": 0.8049,
+            "mean_score": 0.5028
+          },
+          "C_ABNORMAL_CUSTODY": {
+            "count": 62,
+            "detected": 52,
+            "recall": 0.8387,
+            "mean_score": 0.6171
+          },
+          "D_GOVERNMENT_DIVERSION": {
+            "count": 93,
+            "detected": 26,
+            "recall": 0.2796,
+            "mean_score": 0.3061
+          },
+          "E_SHIPMENT_ANOMALY": {
+            "count": 61,
+            "detected": 61,
+            "recall": 1.0,
+            "mean_score": 0.8025
+          },
+          "F_SUSPICIOUS_CLUSTER": {
+            "count": 61,
+            "detected": 50,
+            "recall": 0.8197,
+            "mean_score": 0.6355
+          },
+          "G_ABNORMAL_TRANSIT": {
+            "count": 63,
+            "detected": 36,
+            "recall": 0.5714,
+            "mean_score": 0.4693
+          }
+        }
+      }
+    },
+    "random_forest_supervised_benchmark": {
+      "val": {
+        "threshold": 0.56,
+        "precision": 0.8553,
+        "recall": 0.8844,
+        "f1": 0.8696,
+        "roc_auc": 0.9812,
+        "pr_auc": 0.9452,
+        "false_positive_rate": 0.0365,
+        "confusion_matrix": {
+          "tn": 1162,
+          "fp": 44,
+          "fn": 34,
+          "tp": 260
+        },
+        "per_scenario": {
+          "A_NORMAL": {
+            "count": 1206,
+            "false_positives": 44,
+            "false_positive_rate": 0.0365,
+            "mean_score": 0.0988
+          },
+          "B_DUPLICATE_VERIFICATION": {
+            "count": 58,
+            "detected": 58,
+            "recall": 1.0,
+            "mean_score": 0.99
+          },
+          "C_ABNORMAL_CUSTODY": {
+            "count": 49,
+            "detected": 41,
+            "recall": 0.8367,
+            "mean_score": 0.8035
+          },
+          "D_GOVERNMENT_DIVERSION": {
+            "count": 50,
+            "detected": 39,
+            "recall": 0.78,
+            "mean_score": 0.6529
+          },
+          "E_SHIPMENT_ANOMALY": {
+            "count": 43,
+            "detected": 43,
+            "recall": 1.0,
+            "mean_score": 0.9955
+          },
+          "F_SUSPICIOUS_CLUSTER": {
+            "count": 64,
+            "detected": 49,
+            "recall": 0.7656,
+            "mean_score": 0.7402
+          },
+          "G_ABNORMAL_TRANSIT": {
+            "count": 30,
+            "detected": 30,
+            "recall": 1.0,
+            "mean_score": 0.9698
+          }
+        }
+      },
+      "test": {
+        "threshold": 0.56,
+        "precision": 0.8826,
+        "recall": 0.891,
+        "f1": 0.8868,
+        "roc_auc": 0.9835,
+        "pr_auc": 0.9562,
+        "false_positive_rate": 0.0317,
+        "confusion_matrix": {
+          "tn": 1528,
+          "fp": 50,
+          "fn": 46,
+          "tp": 376
+        },
+        "per_scenario": {
+          "A_NORMAL": {
+            "count": 1578,
+            "false_positives": 50,
+            "false_positive_rate": 0.0317,
+            "mean_score": 0.0889
+          },
+          "B_DUPLICATE_VERIFICATION": {
+            "count": 82,
+            "detected": 82,
+            "recall": 1.0,
+            "mean_score": 0.9846
+          },
+          "C_ABNORMAL_CUSTODY": {
+            "count": 62,
+            "detected": 53,
+            "recall": 0.8548,
+            "mean_score": 0.82
+          },
+          "D_GOVERNMENT_DIVERSION": {
+            "count": 93,
+            "detected": 67,
+            "recall": 0.7204,
+            "mean_score": 0.6289
+          },
+          "E_SHIPMENT_ANOMALY": {
+            "count": 61,
+            "detected": 61,
+            "recall": 1.0,
+            "mean_score": 0.9971
+          },
+          "F_SUSPICIOUS_CLUSTER": {
+            "count": 61,
+            "detected": 50,
+            "recall": 0.8197,
+            "mean_score": 0.7636
+          },
+          "G_ABNORMAL_TRANSIT": {
+            "count": 63,
+            "detected": 63,
+            "recall": 1.0,
+            "mean_score": 0.9721
+          }
+        }
+      },
+      "top_feature_importances": {
+        "max_transit_hours": 0.2043,
+        "mean_transit_hours": 0.138,
+        "verify_burst_rate": 0.1134,
+        "verify_count": 0.1006,
+        "receive_accepted_count": 0.0875,
+        "min_transit_hours": 0.0838,
+        "is_government_allocation": 0.0796,
+        "dispatch_receive_imbalance": 0.0491,
+        "event_count": 0.0376,
+        "dispatch_count": 0.0375
+      }
+    }
+  },
+  "experiment_2_graph_enhanced": {
+    "suite": "experiment_2_graph_enhanced",
+    "feature_count": 23,
+    "features": [
+      "verify_count",
+      "verify_burst_rate",
+      "event_count",
+      "dispatch_count",
+      "receive_accepted_count",
+      "discrepancy_event_count",
+      "dispatch_receive_imbalance",
+      "is_government_allocation",
+      "mean_transit_hours",
+      "min_transit_hours",
+      "max_transit_hours",
+      "terminal_anomaly_status",
+      "custodian_betweenness_centrality",
+      "max_path_betweenness_centrality",
+      "org_path_length",
+      "unexpected_tier_transitions",
+      "has_cycle_or_reverse_flow",
+      "missing_upstream_custody_chain",
+      "gov_commercial_graph_mismatch",
+      "path_edge_discrepancy_rate",
+      "ego_neighbor_anomaly_signal",
+      "org_reciprocity_cycle_score",
+      "org_out_in_degree_ratio"
+    ],
+    "isolation_forest_unsupervised": {
+      "selected_contamination": 0.12,
+      "val": {
+        "threshold": 0.43,
+        "precision": 0.6575,
+        "recall": 0.7313,
+        "f1": 0.6924,
+        "roc_auc": 0.9244,
+        "pr_auc": 0.7581,
+        "false_positive_rate": 0.0929,
+        "confusion_matrix": {
+          "tn": 1094,
+          "fp": 112,
+          "fn": 79,
+          "tp": 215
+        },
+        "per_scenario": {
+          "A_NORMAL": {
+            "count": 1206,
+            "false_positives": 112,
+            "false_positive_rate": 0.0929,
+            "mean_score": 0.1986
+          },
+          "B_DUPLICATE_VERIFICATION": {
+            "count": 58,
+            "detected": 26,
+            "recall": 0.4483,
+            "mean_score": 0.4091
+          },
+          "C_ABNORMAL_CUSTODY": {
+            "count": 49,
+            "detected": 48,
+            "recall": 0.9796,
+            "mean_score": 0.7474
+          },
+          "D_GOVERNMENT_DIVERSION": {
+            "count": 50,
+            "detected": 44,
+            "recall": 0.88,
+            "mean_score": 0.49
+          },
+          "E_SHIPMENT_ANOMALY": {
+            "count": 43,
+            "detected": 43,
+            "recall": 1.0,
+            "mean_score": 0.8013
+          },
+          "F_SUSPICIOUS_CLUSTER": {
+            "count": 64,
+            "detected": 48,
+            "recall": 0.75,
+            "mean_score": 0.59
+          },
+          "G_ABNORMAL_TRANSIT": {
+            "count": 30,
+            "detected": 6,
+            "recall": 0.2,
+            "mean_score": 0.3072
+          }
+        }
+      },
+      "test": {
+        "threshold": 0.43,
+        "precision": 0.6953,
+        "recall": 0.6327,
+        "f1": 0.6625,
+        "roc_auc": 0.9152,
+        "pr_auc": 0.7518,
+        "false_positive_rate": 0.0741,
+        "confusion_matrix": {
+          "tn": 1461,
+          "fp": 117,
+          "fn": 155,
+          "tp": 267
+        },
+        "per_scenario": {
+          "A_NORMAL": {
+            "count": 1578,
+            "false_positives": 117,
+            "false_positive_rate": 0.0741,
+            "mean_score": 0.1603
+          },
+          "B_DUPLICATE_VERIFICATION": {
+            "count": 82,
+            "detected": 28,
+            "recall": 0.3415,
+            "mean_score": 0.3665
+          },
+          "C_ABNORMAL_CUSTODY": {
+            "count": 62,
+            "detected": 59,
+            "recall": 0.9516,
+            "mean_score": 0.7287
+          },
+          "D_GOVERNMENT_DIVERSION": {
+            "count": 93,
+            "detected": 59,
+            "recall": 0.6344,
+            "mean_score": 0.4597
+          },
+          "E_SHIPMENT_ANOMALY": {
+            "count": 61,
+            "detected": 61,
+            "recall": 1.0,
+            "mean_score": 0.8318
+          },
+          "F_SUSPICIOUS_CLUSTER": {
+            "count": 61,
+            "detected": 50,
+            "recall": 0.8197,
+            "mean_score": 0.6091
+          },
+          "G_ABNORMAL_TRANSIT": {
+            "count": 63,
+            "detected": 10,
+            "recall": 0.1587,
+            "mean_score": 0.2974
+          }
+        }
+      }
+    },
+    "random_forest_supervised_benchmark": {
+      "val": {
+        "threshold": 0.48,
+        "precision": 1.0,
+        "recall": 0.9762,
+        "f1": 0.988,
+        "roc_auc": 0.9999,
+        "pr_auc": 0.9995,
+        "false_positive_rate": 0.0,
+        "confusion_matrix": {
+          "tn": 1206,
+          "fp": 0,
+          "fn": 7,
+          "tp": 287
+        },
+        "per_scenario": {
+          "A_NORMAL": {
+            "count": 1206,
+            "false_positives": 0,
+            "false_positive_rate": 0.0,
+            "mean_score": 0.0835
+          },
+          "B_DUPLICATE_VERIFICATION": {
+            "count": 58,
+            "detected": 58,
+            "recall": 1.0,
+            "mean_score": 0.9506
+          },
+          "C_ABNORMAL_CUSTODY": {
+            "count": 49,
+            "detected": 49,
+            "recall": 1.0,
+            "mean_score": 0.9022
+          },
+          "D_GOVERNMENT_DIVERSION": {
+            "count": 50,
+            "detected": 50,
+            "recall": 1.0,
+            "mean_score": 0.8751
+          },
+          "E_SHIPMENT_ANOMALY": {
+            "count": 43,
+            "detected": 43,
+            "recall": 1.0,
+            "mean_score": 0.7592
+          },
+          "F_SUSPICIOUS_CLUSTER": {
+            "count": 64,
+            "detected": 57,
+            "recall": 0.8906,
+            "mean_score": 0.5716
+          },
+          "G_ABNORMAL_TRANSIT": {
+            "count": 30,
+            "detected": 30,
+            "recall": 1.0,
+            "mean_score": 0.8902
+          }
+        }
+      },
+      "test": {
+        "threshold": 0.48,
+        "precision": 1.0,
+        "recall": 0.9905,
+        "f1": 0.9952,
+        "roc_auc": 1.0,
+        "pr_auc": 1.0,
+        "false_positive_rate": 0.0,
+        "confusion_matrix": {
+          "tn": 1578,
+          "fp": 0,
+          "fn": 4,
+          "tp": 418
+        },
+        "per_scenario": {
+          "A_NORMAL": {
+            "count": 1578,
+            "false_positives": 0,
+            "false_positive_rate": 0.0,
+            "mean_score": 0.0464
+          },
+          "B_DUPLICATE_VERIFICATION": {
+            "count": 82,
+            "detected": 82,
+            "recall": 1.0,
+            "mean_score": 0.9573
+          },
+          "C_ABNORMAL_CUSTODY": {
+            "count": 62,
+            "detected": 62,
+            "recall": 1.0,
+            "mean_score": 0.913
+          },
+          "D_GOVERNMENT_DIVERSION": {
+            "count": 93,
+            "detected": 93,
+            "recall": 1.0,
+            "mean_score": 0.8602
+          },
+          "E_SHIPMENT_ANOMALY": {
+            "count": 61,
+            "detected": 61,
+            "recall": 1.0,
+            "mean_score": 0.7456
+          },
+          "F_SUSPICIOUS_CLUSTER": {
+            "count": 61,
+            "detected": 57,
+            "recall": 0.9344,
+            "mean_score": 0.6698
+          },
+          "G_ABNORMAL_TRANSIT": {
+            "count": 63,
+            "detected": 63,
+            "recall": 1.0,
+            "mean_score": 0.9138
+          }
+        }
+      },
+      "top_feature_importances": {
+        "max_transit_hours": 0.1373,
+        "gov_commercial_graph_mismatch": 0.1038,
+        "verify_burst_rate": 0.0985,
+        "verify_count": 0.0984,
+        "mean_transit_hours": 0.0823,
+        "path_edge_discrepancy_rate": 0.0791,
+        "min_transit_hours": 0.0737,
+        "receive_accepted_count": 0.0388,
+        "custodian_betweenness_centrality": 0.0387,
+        "ego_neighbor_anomaly_signal": 0.0362
+      }
+    },
+    "dual_subspace_isolation_forest_unsupervised": {
+      "selected_contamination": 0.1,
+      "val": {
+        "threshold": 0.63,
+        "precision": 0.7328,
+        "recall": 0.6156,
+        "f1": 0.6691,
+        "roc_auc": 0.8981,
+        "pr_auc": 0.7319,
+        "false_positive_rate": 0.0547,
+        "confusion_matrix": {
+          "tn": 1140,
+          "fp": 66,
+          "fn": 113,
+          "tp": 181
+        },
+        "per_scenario": {
+          "A_NORMAL": {
+            "count": 1206,
+            "false_positives": 66,
+            "false_positive_rate": 0.0547,
+            "mean_score": 0.336
+          },
+          "B_DUPLICATE_VERIFICATION": {
+            "count": 58,
+            "detected": 19,
+            "recall": 0.3276,
+            "mean_score": 0.5455
+          },
+          "C_ABNORMAL_CUSTODY": {
+            "count": 49,
+            "detected": 48,
+            "recall": 0.9796,
+            "mean_score": 0.8175
+          },
+          "D_GOVERNMENT_DIVERSION": {
+            "count": 50,
+            "detected": 26,
+            "recall": 0.52,
+            "mean_score": 0.6466
+          },
+          "E_SHIPMENT_ANOMALY": {
+            "count": 43,
+            "detected": 43,
+            "recall": 1.0,
+            "mean_score": 0.8195
+          },
+          "F_SUSPICIOUS_CLUSTER": {
+            "count": 64,
+            "detected": 39,
+            "recall": 0.6094,
+            "mean_score": 0.7153
+          },
+          "G_ABNORMAL_TRANSIT": {
+            "count": 30,
+            "detected": 6,
+            "recall": 0.2,
+            "mean_score": 0.4354
+          }
+        }
+      },
+      "test": {
+        "threshold": 0.63,
+        "precision": 0.7902,
+        "recall": 0.5711,
+        "f1": 0.663,
+        "roc_auc": 0.906,
+        "pr_auc": 0.7451,
+        "false_positive_rate": 0.0406,
+        "confusion_matrix": {
+          "tn": 1514,
+          "fp": 64,
+          "fn": 181,
+          "tp": 241
+        },
+        "per_scenario": {
+          "A_NORMAL": {
+            "count": 1578,
+            "false_positives": 64,
+            "false_positive_rate": 0.0406,
+            "mean_score": 0.2666
+          },
+          "B_DUPLICATE_VERIFICATION": {
+            "count": 82,
+            "detected": 36,
+            "recall": 0.439,
+            "mean_score": 0.5508
+          },
+          "C_ABNORMAL_CUSTODY": {
+            "count": 62,
+            "detected": 53,
+            "recall": 0.8548,
+            "mean_score": 0.7892
+          },
+          "D_GOVERNMENT_DIVERSION": {
+            "count": 93,
+            "detected": 29,
+            "recall": 0.3118,
+            "mean_score": 0.5915
+          },
+          "E_SHIPMENT_ANOMALY": {
+            "count": 61,
+            "detected": 61,
+            "recall": 1.0,
+            "mean_score": 0.8524
+          },
+          "F_SUSPICIOUS_CLUSTER": {
+            "count": 61,
+            "detected": 43,
+            "recall": 0.7049,
+            "mean_score": 0.7196
+          },
+          "G_ABNORMAL_TRANSIT": {
+            "count": 63,
+            "detected": 19,
+            "recall": 0.3016,
+            "mean_score": 0.4801
+          }
+        }
+      }
+    },
+    "hybrid_graph_enhanced_production_model": {
+      "weights": {
+        "graph_random_forest": 0.75,
+        "dual_subspace_isolation_forest": 0.25
+      },
+      "val": {
+        "threshold": 0.47,
+        "precision": 0.9763,
+        "recall": 0.9796,
+        "f1": 0.9779,
+        "roc_auc": 0.9996,
+        "pr_auc": 0.9984,
+        "false_positive_rate": 0.0058,
+        "confusion_matrix": {
+          "tn": 1199,
+          "fp": 7,
+          "fn": 6,
+          "tp": 288
+        },
+        "per_scenario": {
+          "A_NORMAL": {
+            "count": 1206,
+            "false_positives": 7,
+            "false_positive_rate": 0.0058,
+            "mean_score": 0.1466
+          },
+          "B_DUPLICATE_VERIFICATION": {
+            "count": 58,
+            "detected": 58,
+            "recall": 1.0,
+            "mean_score": 0.8493
+          },
+          "C_ABNORMAL_CUSTODY": {
+            "count": 49,
+            "detected": 49,
+            "recall": 1.0,
+            "mean_score": 0.881
+          },
+          "D_GOVERNMENT_DIVERSION": {
+            "count": 50,
+            "detected": 50,
+            "recall": 1.0,
+            "mean_score": 0.818
+          },
+          "E_SHIPMENT_ANOMALY": {
+            "count": 43,
+            "detected": 43,
+            "recall": 1.0,
+            "mean_score": 0.7742
+          },
+          "F_SUSPICIOUS_CLUSTER": {
+            "count": 64,
+            "detected": 58,
+            "recall": 0.9062,
+            "mean_score": 0.6075
+          },
+          "G_ABNORMAL_TRANSIT": {
+            "count": 30,
+            "detected": 30,
+            "recall": 1.0,
+            "mean_score": 0.7765
+          }
+        }
+      },
+      "test": {
+        "threshold": 0.47,
+        "precision": 1.0,
+        "recall": 0.9858,
+        "f1": 0.9928,
+        "roc_auc": 0.9999,
+        "pr_auc": 0.9998,
+        "false_positive_rate": 0.0,
+        "confusion_matrix": {
+          "tn": 1578,
+          "fp": 0,
+          "fn": 6,
+          "tp": 416
+        },
+        "per_scenario": {
+          "A_NORMAL": {
+            "count": 1578,
+            "false_positives": 0,
+            "false_positive_rate": 0.0,
+            "mean_score": 0.1014
+          },
+          "B_DUPLICATE_VERIFICATION": {
+            "count": 82,
+            "detected": 82,
+            "recall": 1.0,
+            "mean_score": 0.8557
+          },
+          "C_ABNORMAL_CUSTODY": {
+            "count": 62,
+            "detected": 62,
+            "recall": 1.0,
+            "mean_score": 0.882
+          },
+          "D_GOVERNMENT_DIVERSION": {
+            "count": 93,
+            "detected": 93,
+            "recall": 1.0,
+            "mean_score": 0.793
+          },
+          "E_SHIPMENT_ANOMALY": {
+            "count": 61,
+            "detected": 61,
+            "recall": 1.0,
+            "mean_score": 0.7723
+          },
+          "F_SUSPICIOUS_CLUSTER": {
+            "count": 61,
+            "detected": 55,
+            "recall": 0.9016,
+            "mean_score": 0.6822
+          },
+          "G_ABNORMAL_TRANSIT": {
+            "count": 63,
+            "detected": 63,
+            "recall": 1.0,
+            "mean_score": 0.8053
+          }
+        }
+      }
+    }
+  }
+}
